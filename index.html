@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="케이스노트">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>수의대 케이스 노트</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  min-height: 100vh;
+  max-width: 430px;
+  margin: 0 auto;
+  padding-bottom: 90px;
+}
+
+.topbar {
+  background: #fff;
+  border-bottom: 0.5px solid #e0e0e0;
+  padding: 14px 16px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-title { font-size: 17px; font-weight: 600; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 12px 16px 0;
+  background: #fff;
+  border: 0.5px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 3px;
+}
+.tab-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 9px 4px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #888;
+}
+.tab-btn.active { background: #1d1d1f; color: #fff; }
+
+.screen { display: none; padding: 16px; }
+.screen.active { display: block; }
+
+textarea, input[type=text] {
+  width: 100%;
+  border: 0.5px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 15px;
+  background: #fff;
+  outline: none;
+  font-family: inherit;
+}
+textarea { min-height: 110px; resize: vertical; }
+
+.hint { font-size: 13px; color: #888; margin-bottom: 8px; line-height: 1.5; }
+
+.btn-primary {
+  width: 100%;
+  margin-top: 10px;
+  padding: 13px;
+  border: none;
+  background: #1d1d1f;
+  color: #fff;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-primary:active { opacity: 0.8; }
+
+.btn-secondary {
+  background: #fff;
+  border: 0.5px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.unprocessed-item {
+  background: #fff3e0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.unprocessed-item .text {
+  font-size: 13px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #555;
+}
+
+.search-wrap { position: relative; margin-bottom: 10px; }
+.search-wrap input {
+  padding-left: 32px;
+  font-size: 13px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+.search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 15px;
+  color: #aaa;
+}
+
+.cat-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-bottom: 14px;
+  padding-bottom: 2px;
+}
+.cat-pill {
+  white-space: nowrap;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 0.5px solid #e0e0e0;
+  background: #fff;
+  cursor: pointer;
+  color: #555;
+}
+.cat-pill.active { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+
+.case-card {
+  background: #fff;
+  border: 0.5px solid #e0e0e0;
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.case-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.case-date { font-size: 11px; color: #aaa; }
+.case-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #e8f4ff;
+  color: #0071e3;
+}
+.case-diagnosis { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.case-sub { font-size: 13px; color: #888; margin-bottom: 6px; }
+.case-drug { font-size: 13px; margin-bottom: 4px; color: #1d1d1f; }
+.case-mentor {
+  font-size: 13px;
+  background: #f5f5f7;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  color: #555;
+}
+.case-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+.drug-card {
+  background: #fff;
+  border: 0.5px solid #e0e0e0;
+  border-radius: 10px;
+  padding: 11px 13px;
+  margin-bottom: 7px;
+}
+.drug-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+.drug-name { font-size: 14px; font-weight: 500; }
+.drug-dose { font-size: 12px; color: #888; }
+.drug-meta { font-size: 12px; color: #aaa; }
+
+.empty-state { text-align: center; padding: 40px 20px; color: #aaa; }
+.empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+.empty-state p { font-size: 13px; }
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 999;
+}
+.modal-sheet {
+  background: #fff;
+  border-radius: 18px 18px 0 0;
+  padding: 1.25rem;
+  width: 100%;
+  max-width: 430px;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.modal-title { font-size: 16px; font-weight: 600; }
+.modal-close { border: none; background: none; font-size: 20px; color: #888; cursor: pointer; padding: 4px; }
+.raw-box {
+  background: #f5f5f7;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: #888;
+}
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: 12px; color: #888; display: block; margin-bottom: 4px; }
+.form-label.important { color: #d2691e; font-weight: 600; }
+
+.nav-tabs {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 430px;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(10px);
+  border-top: 0.5px solid #e0e0e0;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.nav-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #888;
+  font-size: 10px;
+  gap: 3px;
+}
+.nav-tab.active { color: #1d1d1f; }
+.nav-tab .icon { font-size: 20px; }
+
+.toast {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1d1d1f;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 1000;
+}
+.toast.show { opacity: 1; }
+
+.loading {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  font-size: 14px;
+  color: #888;
+}
+.loading.show { display: flex; }
+.spinner {
+  width: 22px; height: 22px;
+  border: 2px solid #e0e0e0;
+  border-top-color: #1d1d1f;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin-right: 10px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="loading" class="loading"><div class="spinner"></div>불러오는 중...</div>
+<div id="toast" class="toast"></div>
+
+<div class="topbar">
+  <div class="topbar-title">수의대 케이스 노트</div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tab-quick" onclick="goTab('quick')">⚡ 빠른입력</button>
+  <button class="tab-btn" id="tab-list" onclick="goTab('list')">📋 케이스</button>
+  <button class="tab-btn" id="tab-drugs" onclick="goTab('drugs')">💊 약물사전</button>
+</div>
+
+<div class="screen active" id="screen-quick">
+  <p class="hint">현장에서 키워드만 빠르게 적어두세요.<br>나중에 "정리하기"로 자세히 채우면 됩니다.</p>
+  <textarea id="quick-input" placeholder="예: 케토시스 / 카토살 20ml / 원장님: 분만후 5일내 식욕부진이면 이거부터"></textarea>
+  <button class="btn-primary" onclick="saveQuick()">+ 저장 (날짜 자동기록)</button>
+  <div id="unprocessed-section" style="margin-top:1.5rem;"></div>
+</div>
+
+<div class="screen" id="screen-list">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search-input" placeholder="증상, 진단, 약물로 검색" oninput="renderCaseList()" />
+  </div>
+  <div class="cat-pills" id="cat-pills"></div>
+  <div id="case-list"></div>
+</div>
+
+<div class="screen" id="screen-drugs">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="drug-search-input" placeholder="약물명 검색" oninput="renderDrugList()" />
+  </div>
+  <div id="drug-list"></div>
+  <button class="btn-secondary" style="width:100%; margin-top:8px; padding:12px; font-size:13px;" onclick="openAddDrug()">+ 약물 추가</button>
+</div>
+
+<nav class="nav-tabs">
+  <button class="nav-tab active" id="nav-quick" onclick="goTab('quick')"><span class="icon">⚡</span>빠른입력</button>
+  <button class="nav-tab" id="nav-list" onclick="goTab('list')"><span class="icon">📋</span>케이스</button>
+  <button class="nav-tab" id="nav-drugs" onclick="goTab('drugs')"><span class="icon">💊</span>약물사전</button>
+</nav>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwfinpAOFLaAtH8RlxpckCs6JTF_xdldu2iIn2A_M8vfHNUFerPpbnyejHZ8XlxT6Y3/exec';
+
+let cases = [];
+let drugs = [];
+let currentFilterCat = '전체';
+
+function showLoading(v) { document.getElementById('loading').classList.toggle('show', v); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+async function api(params) {
+  showLoading(true);
+  try {
+    if (params.action) {
+      const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify(params) });
+      return JSON.parse(await res.text());
+    } else {
+      const res = await fetch(GAS_URL + '?type=' + encodeURIComponent(params.type));
+      return JSON.parse(await res.text());
+    }
+  } catch (e) {
+    toast('오류가 발생했습니다');
+    return null;
+  } finally {
+    showLoading(false);
+  }
+}
+
+function goTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+
+  if (tab === 'quick') loadCases();
+  if (tab === 'list') loadCases();
+  if (tab === 'drugs') loadDrugs();
+}
+
+async function loadCases() {
+  const data = await api({ type: '케이스' });
+  if (!data || data.error) return;
+  cases = data.slice(1).filter(r => r[0]).map((r, i) => ({
+    rowId: r[8] === '미정리' ? 'unprocessed_' + i : r[8],
+    date: r[0], raw: r[1], animal: r[2], symptom: r[3],
+    diagnosis: r[4], drug: r[5], category: r[6], mentorNote: r[7],
+    status: r[8]
+  }));
+  renderUnprocessed();
+  renderCaseList();
+}
+
+async function loadDrugs() {
+  const data = await api({ type: '약물사전' });
+  if (!data || data.error) return;
+  drugs = data.slice(1).filter(r => r[0]).map(r => ({
+    name: r[0], category: r[1], dose: r[2], note: r[3]
+  }));
+  renderDrugList();
+}
+
+async function saveQuick() {
+  const text = document.getElementById('quick-input').value.trim();
+  if (!text) { toast('내용을 입력해주세요'); return; }
+  const res = await api({ action: 'saveQuick', raw: text });
+  if (res && res.status === 'ok') {
+    toast('저장됐습니다');
+    document.getElementById('quick-input').value = '';
+    loadCases();
+  }
+}
+
+function renderUnprocessed() {
+  const unprocessed = cases.filter(c => c.status === '미정리');
+  const sec = document.getElementById('unprocessed-section');
+  if (unprocessed.length === 0) { sec.innerHTML = ''; return; }
+  let html = `<p style="font-size:12px; font-weight:600; color:#888; margin-bottom:8px;">정리 안된 케이스 (${unprocessed.length})</p>`;
+  unprocessed.forEach((c, idx) => {
+    html += `<div class="unprocessed-item">
+      <div class="text">${escapeHtml(c.raw)}</div>
+      <button class="btn-secondary" onclick="openOrganize(${idx})">정리하기</button>
+    </div>`;
+  });
+  sec.innerHTML = html;
+}
+
+function renderCaseList() {
+  const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+  let filtered = cases.filter(c => c.status !== '미정리');
+
+  const cats = ['전체', ...new Set(filtered.map(c => c.category).filter(Boolean))];
+  const pillsEl = document.getElementById('cat-pills');
+  if (pillsEl) {
+    pillsEl.innerHTML = cats.map(cat =>
+      `<button class="cat-pill ${currentFilterCat === cat ? 'active' : ''}" onclick="setFilterCat('${escapeAttr(cat)}')">${cat}</button>`
+    ).join('');
+  }
+
+  if (currentFilterCat !== '전체') filtered = filtered.filter(c => c.category === currentFilterCat);
+  if (q) {
+    filtered = filtered.filter(c =>
+      (c.symptom || '').toLowerCase().includes(q) ||
+      (c.diagnosis || '').toLowerCase().includes(q) ||
+      (c.drug || '').toLowerCase().includes(q) ||
+      (c.category || '').toLowerCase().includes(q) ||
+      (c.mentorNote || '').toLowerCase().includes(q)
+    );
+  }
+
+  const listEl = document.getElementById('case-list');
+  if (filtered.length === 0) {
+    listEl.innerHTML = `<div class="empty-state"><div class="icon">📋</div><p>정리된 케이스가 없습니다</p></div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.slice().reverse().map((c) => {
+    const origIdx = cases.indexOf(c);
+    return `<div class="case-card">
+      <div class="case-top">
+        <span class="case-date">${c.date}</span>
+        ${c.category ? `<span class="case-badge">${escapeHtml(c.category)}</span>` : ''}
+      </div>
+      <div class="case-diagnosis">${escapeHtml(c.diagnosis) || '(진단 미입력)'}</div>
+      <div class="case-sub">${escapeHtml(c.animal || '')}${c.symptom ? ' · ' + escapeHtml(c.symptom) : ''}</div>
+      ${c.drug ? `<div class="case-drug">💊 ${escapeHtml(c.drug)}</div>` : ''}
+      ${c.mentorNote ? `<div class="case-mentor">💬 ${escapeHtml(c.mentorNote)}</div>` : ''}
+      <div class="case-actions">
+        <button class="btn-secondary" onclick="openOrganize(${origIdx})">수정</button>
+        <button class="btn-secondary" style="color:#d00;" onclick="deleteCase(${origIdx})">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setFilterCat(cat) {
+  currentFilterCat = cat;
+  renderCaseList();
+}
+
+function openOrganize(idx) {
+  const c = cases[idx];
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'organize-modal';
+  overlay.innerHTML = `
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span class="modal-title">케이스 정리</span>
+        <button class="modal-close" onclick="closeOrganize()">✕</button>
+      </div>
+      <div class="raw-box">원본: ${escapeHtml(c.raw || '')}</div>
+      <div class="form-group">
+        <label class="form-label">동물 (종/산차/체중 등)</label>
+        <input type="text" id="f-animal" value="${escapeAttr(c.animal || '')}" placeholder="예: 젖소, 경산우, 분만후 5일" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">주증상</label>
+        <input type="text" id="f-symptom" value="${escapeAttr(c.symptom || '')}" placeholder="예: 식욕부진, 변비" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">진단</label>
+        <input type="text" id="f-diagnosis" value="${escapeAttr(c.diagnosis || '')}" placeholder="예: 케토시스" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">처치/약물</label>
+        <input type="text" id="f-drug" value="${escapeAttr(c.drug || '')}" placeholder="예: 카토살 20ml" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">카테고리</label>
+        <input type="text" id="f-category" value="${escapeAttr(c.category || '')}" placeholder="예: 대사장애, 산과, 호흡기" />
+      </div>
+      <div class="form-group">
+        <label class="form-label important">원장님 판단 근거 (가장 중요)</label>
+        <textarea id="f-mentor" placeholder="예: 분만후 5일내 식욕부진은 케토시스부터 의심">${escapeHtml(c.mentorNote || '')}</textarea>
+      </div>
+      <button class="btn-primary" onclick="saveOrganize(${idx})">저장</button>
+    </div>
+  `;
+  overlay.addEventListener('click', closeOrganize);
+  document.body.appendChild(overlay);
+}
+
+function closeOrganize() {
+  const m = document.getElementById('organize-modal');
+  if (m) m.remove();
+}
+
+async function saveOrganize(idx) {
+  const c = cases[idx];
+  const payload = {
+    action: 'saveCase',
+    rowId: c.status === '미정리' ? '미정리' : c.rowId,
+    raw: c.raw,
+    animal: document.getElementById('f-animal').value,
+    symptom: document.getElementById('f-symptom').value,
+    diagnosis: document.getElementById('f-diagnosis').value,
+    drug: document.getElementById('f-drug').value,
+    category: document.getElementById('f-category').value,
+    mentorNote: document.getElementById('f-mentor').value
+  };
+
+  // 미정리 항목은 raw 텍스트로 찾아서 업데이트 (서버에서 매칭)
+  if (c.status === '미정리') {
+    payload.matchByRaw = c.raw;
+  }
+
+  const res = await api(payload);
+  if (res && res.status === 'ok') {
+    toast('저장됐습니다');
+    closeOrganize();
+    goTab('list');
+  }
+}
+
+async function deleteCase(idx) {
+  const c = cases[idx];
+  if (!confirm('이 케이스를 삭제할까요?')) return;
+  const res = await api({ action: 'deleteCase', rowId: c.rowId || c.raw, matchByRaw: c.raw });
+  if (res && res.status === 'ok') {
+    toast('삭제됐습니다');
+    loadCases();
+  }
+}
+
+function renderDrugList() {
+  const q = (document.getElementById('drug-search-input')?.value || '').toLowerCase();
+  const filtered = drugs.filter(d => d.name.toLowerCase().includes(q) || (d.category || '').toLowerCase().includes(q));
+  const el = document.getElementById('drug-list');
+  if (filtered.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">💊</div><p>등록된 약물이 없습니다</p></div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(d => `
+    <div class="drug-card">
+      <div class="drug-top">
+        <span class="drug-name">${escapeHtml(d.name)}</span>
+        <span class="drug-dose">${escapeHtml(d.dose || '')}</span>
+      </div>
+      <div class="drug-meta">${escapeHtml(d.category || '')}${d.note ? ' · ' + escapeHtml(d.note) : ''}</div>
+    </div>
+  `).join('');
+}
+
+function openAddDrug() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'drug-modal';
+  overlay.innerHTML = `
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <span class="modal-title">약물 추가</span>
+        <button class="modal-close" onclick="closeAddDrug()">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">약물명</label>
+        <input type="text" id="d-name" placeholder="예: 옥시토신" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">분류</label>
+        <input type="text" id="d-category" placeholder="예: 호르몬제" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">용량</label>
+        <input type="text" id="d-dose" placeholder="예: 2-5ml/100kg" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">비고</label>
+        <input type="text" id="d-note" placeholder="예: 분만 유도, 자궁수축" />
+      </div>
+      <button class="btn-primary" onclick="saveNewDrug()">추가</button>
+    </div>
+  `;
+  overlay.addEventListener('click', closeAddDrug);
+  document.body.appendChild(overlay);
+}
+
+function closeAddDrug() {
+  const m = document.getElementById('drug-modal');
+  if (m) m.remove();
+}
+
+async function saveNewDrug() {
+  const name = document.getElementById('d-name').value.trim();
+  if (!name) { toast('약물명을 입력해주세요'); return; }
+  const payload = {
+    action: 'addDrug',
+    name,
+    category: document.getElementById('d-category').value,
+    dose: document.getElementById('d-dose').value,
+    note: document.getElementById('d-note').value
+  };
+  const res = await api(payload);
+  if (res && res.status === 'ok') {
+    toast('추가됐습니다');
+    closeAddDrug();
+    loadDrugs();
+  }
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s).replace(/`/g, '&#96;'); }
+
+loadCases();
+</script>
+</body>
+</html>
